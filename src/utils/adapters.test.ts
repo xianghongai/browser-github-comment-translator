@@ -76,6 +76,78 @@ const GIST = `
   </div>
 </div>`;
 
+// 精简自新版 PR 概览页（/pull/16577）：说明卡片、Issue 评论、审查摘要、审查线程，
+// 以及 Files changed 页的审查线程（id 不带 discussion_ 前缀）。正文都不再带 markdown-body 的 testid。
+const NEW_PR = `
+<section aria-labelledby="pr-description-title">
+  <div class="card__abc">
+    <h2 id="pr-description-title" class="sr-only">Description</h2>
+    <div class="header__abc">
+      <div class="identity__abc"><span class="actorLogin__abc">author</span></div>
+      <div class="editMetadata__abc"><button id="desc-history"></button></div>
+    </div>
+    <div class="body__abc">
+      <div class="markdown-body"><p>PR description</p></div>
+    </div>
+  </div>
+</section>
+<article id="issuecomment-1" class="container__abc">
+  <div class="header__abc">
+    <div data-testid="comment-header">
+      <div data-testid="comment-header-right-side-items">
+        <div class="ActionsButtonsContainer__abc"><button id="comment-menu"></button></div>
+      </div>
+    </div>
+  </div>
+  <div class="body__abc"><div class="markdown-body"><p>Issue comment</p></div></div>
+</article>
+<article id="pullrequestreview-2" class="container__abc">
+  <div class="header__abc">
+    <div data-testid="comment-header">
+      <div data-testid="comment-header-right-side-items">
+        <div class="ActionsButtonsContainer__abc"><button id="review-menu"></button></div>
+      </div>
+    </div>
+  </div>
+  <div class="body__abc">
+    <div class="markdown-body"><p>Review summary</p></div>
+    <article class="container__abc">
+      <div class="header__abc">
+        <div data-testid="comment-header">
+          <div data-testid="comment-header-right-side-items">
+            <div class="ActionsButtonsContainer__abc"><button id="review-reply-menu"></button></div>
+          </div>
+        </div>
+      </div>
+      <div class="body__abc"><div class="markdown-body"><p>Review reply</p></div></div>
+    </article>
+  </div>
+</article>
+<div id="discussion_r3" class="ReviewThreadContainer__abc">
+  <div class="ReviewThreadInnerContainer__abc">
+    <div data-testid="comment-header">
+      <div data-testid="comment-header-right-side-items">
+        <div class="ActionsButtonsContainer__abc"><button id="thread-menu"></button></div>
+      </div>
+    </div>
+  </div>
+  <div class="ReviewThreadWrapper__abc">
+    <div class="BodyHTMLContainer__abc"><div class="markdown-body"><p>Thread comment</p></div></div>
+  </div>
+</div>
+<div id="r4" class="ReviewThreadContainer__abc">
+  <div class="ReviewThreadInnerContainer__abc">
+    <div data-testid="comment-header">
+      <div data-testid="comment-header-right-side-items">
+        <div class="ActionsButtonsContainer__abc"><button id="files-menu"></button></div>
+      </div>
+    </div>
+  </div>
+  <div class="ReviewThreadWrapper__abc">
+    <div class="BodyHTMLContainer__abc"><div class="markdown-body"><p>Files comment</p></div></div>
+  </div>
+</div>`;
+
 describe('findCommentTargets', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
@@ -114,6 +186,19 @@ describe('findCommentTargets', () => {
     const targets = findCommentTargets(document);
     expect(targets.map(({ key, anchor, body }) => [key, anchor.id, body.id])).toEqual([
       ['gistcomment-1', 'gist-menu', 'gist-md'],
+    ]);
+  });
+
+  it('finds the new PR overview description, comments, reviews and review threads', () => {
+    document.body.innerHTML = NEW_PR;
+    const targets = findCommentTargets(document);
+    expect(targets.map(({ key, anchor, body }) => [key, anchor.id, body.textContent?.trim()])).toEqual([
+      ['description-card:0', 'desc-history', 'PR description'],
+      ['issuecomment-1', 'comment-menu', 'Issue comment'],
+      ['pullrequestreview-2', 'review-menu', 'Review summary'],
+      ['pullrequestreview-2#1', 'review-reply-menu', 'Review reply'],
+      ['discussion_r3', 'thread-menu', 'Thread comment'],
+      ['r4', 'files-menu', 'Files comment'],
     ]);
   });
 

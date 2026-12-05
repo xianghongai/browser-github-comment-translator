@@ -52,6 +52,15 @@
   "defaultEngineHint": {
     "message": "Used when you click the Translate button. You can also switch it from the extension's toolbar icon."
   },
+  "bilingualMode": {
+    "message": "Bilingual mode"
+  },
+  "bilingualModeHint": {
+    "message": "Show each paragraph's translation directly below it. When off, the translation appears in a block below the comment."
+  },
+  "commentChanged": {
+    "message": "The comment changed while translating. Please translate it again."
+  },
   "aiProviders": {
     "message": "AI providers"
   },

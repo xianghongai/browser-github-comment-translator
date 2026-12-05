@@ -1,7 +1,7 @@
 import { GOOGLE_ENGINE, isSameEngine, toProviderRef, type Engine } from '../../utils/engine';
 import { getProviderOriginPattern, parseProviderConfigs } from '../../utils/providers/config';
 import type { ProviderSettingsEntry } from '../../utils/providers/types';
-import type { Settings } from '../../utils/settings';
+import { DEFAULT_SETTINGS, type Settings } from '../../utils/settings';
 import { parseVendorPresets } from '../../utils/vendors';
 
 /** 一次修改的结果：新的设置，以及需要申请 host 权限的地址。 */
@@ -42,8 +42,8 @@ export function removeProvider(settings: Settings, index: number): Settings {
 
 /** 导出全部设置，用于在另一台电脑上导入。 */
 export function exportConfig(settings: Settings): Settings {
-  const { target_lang, engine, providers, vendors } = settings;
-  return { target_lang, engine, providers, vendors };
+  const { target_lang, engine, providers, vendors, bilingual } = settings;
+  return { target_lang, engine, providers, vendors, bilingual };
 }
 
 /**
@@ -58,8 +58,9 @@ export function importConfig(settings: Settings, value: unknown): ProvidersChang
   const vendors = parseVendorPresets(value.vendors);
   const target_lang =
     typeof value.target_lang === 'string' && value.target_lang ? value.target_lang : settings.target_lang;
+  const bilingual = typeof value.bilingual === 'boolean' ? value.bilingual : DEFAULT_SETTINGS.bilingual;
   return {
-    settings: { target_lang, engine: toImportedEngine(value.engine, providers), providers, vendors },
+    settings: { target_lang, engine: toImportedEngine(value.engine, providers), providers, vendors, bilingual },
     origins: [...new Set(providers.map(getProviderOriginPattern))],
   };
 }

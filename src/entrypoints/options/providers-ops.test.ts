@@ -7,7 +7,13 @@ const deepseek = { vendor: 'DeepSeek', type: 'ollama', model: 'deepseek-chat' } 
 const qwen = { vendor: 'Ollama', type: 'ollama', model: 'qwen3' } as const;
 
 function settingsWith(engine: Settings['engine']): Settings {
-  return { target_lang: 'zh-CN', engine, providers: [deepseek, qwen], vendors: [...DEFAULT_VENDOR_PRESETS] };
+  return {
+    target_lang: 'zh-CN',
+    engine,
+    providers: [deepseek, qwen],
+    vendors: [...DEFAULT_VENDOR_PRESETS],
+    bilingual: true,
+  };
 }
 
 describe('upsertProvider', () => {
@@ -57,10 +63,20 @@ describe('removeProvider', () => {
 
 describe('importConfig', () => {
   it('moves every setting to another browser', () => {
-    const source: Settings = { ...settingsWith({ vendor: 'Ollama', model: 'qwen3' }), target_lang: 'ja' };
+    const source: Settings = {
+      ...settingsWith({ vendor: 'Ollama', model: 'qwen3' }),
+      target_lang: 'ja',
+      bilingual: false,
+    };
     const exported = JSON.parse(JSON.stringify(exportConfig(source)));
-    const target: Settings = { target_lang: 'en', engine: 'google', providers: [], vendors: [] };
+    const target: Settings = { target_lang: 'en', engine: 'google', providers: [], vendors: [], bilingual: true };
     expect(importConfig(target, exported)?.settings).toEqual(source);
+  });
+
+  it('turns bilingual mode on when an older export has no such setting', () => {
+    const exported = exportConfig(settingsWith('google'));
+    delete (exported as Partial<Settings>).bilingual;
+    expect(importConfig(settingsWith('google'), exported)?.settings.bilingual).toBe(true);
   });
 
   it('falls back to Google when the imported default engine is not among the imported providers', () => {

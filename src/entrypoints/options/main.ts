@@ -161,6 +161,13 @@ function renderGeneral(): HTMLElement {
     engines.findIndex((choice) => isSameEngine(choice, settings.engine))
   );
 
+  const bilingual = h('input', {
+    id: 'bilingual',
+    type: 'checkbox',
+    checked: settings.bilingual,
+    onchange: () => void persist({ ...settings, bilingual: bilingual.checked }),
+  });
+
   return h(
     'section',
     { className: 'card' },
@@ -169,7 +176,18 @@ function renderGeneral(): HTMLElement {
       'div',
       { className: 'grid' },
       field(t('targetLanguage'), targetLang, t('targetLanguageHint')),
-      field(t('defaultEngine'), engine, t('defaultEngineHint'))
+      field(t('defaultEngine'), engine, t('defaultEngineHint')),
+      h(
+        'label',
+        { className: 'field span-2 checkbox-field' },
+        h(
+          'span',
+          { className: 'checkbox-line' },
+          bilingual,
+          h('span', { className: 'label', textContent: t('bilingualMode') })
+        ),
+        h('small', {}, t('bilingualModeHint'))
+      )
     )
   );
 }

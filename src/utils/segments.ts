@@ -8,6 +8,9 @@
  * 写回时只创建 TextNode 和原节点的克隆，从不使用 innerHTML，译文里的任何标记都按纯文本处理。
  */
 
+/** 双语模式插入在原文段落后面的译文块。 */
+export const INLINE_TRANSLATION_CLASS = 'gct-inline-translation';
+
 export interface Segment {
   /** 送去翻译的文本，已折叠空白。 */
   text: string;
@@ -34,6 +37,9 @@ const SKIP_SELECTOR = [
   'script',
   'style',
   'template',
+  'clipboard-copy',
+  '.zeroclipboard-container',
+  `.${INLINE_TRANSLATION_CLASS}`,
 ].join(',');
 
 /** 块级元素会打断一段文本；它们内部的文字各自成段。 */
@@ -212,6 +218,39 @@ export function applyTranslation(segment: Segment, translation: string): void {
   for (const node of segment.nodes) {
     node.remove();
   }
+}
+
+/**
+ * 双语模式：在段落原来的节点之后插入译文，原文保持不动。
+ * 译文为空或与原文相同时不插入，返回 null。
+ */
+export function insertTranslation(segment: Segment, translation: string): HTMLElement | null {
+  const last = segment.nodes[segment.nodes.length - 1];
+  if (!last?.parentNode) {
+    return null;
+  }
+  const doc = last.ownerDocument ?? document;
+  const wrapper = doc.createElement('span');
+  wrapper.className = INLINE_TRANSLATION_CLASS;
+  wrapper.append(renderTranslation(segment.tokens, translation, doc));
+  if (!hasNewText(wrapper.textContent, segment.nodes)) {
+    return null;
+  }
+  last.after(wrapper);
+  return wrapper;
+}
+
+/** 译文去掉空白后非空，且没有和原文完全重复。 */
+function hasNewText(translation: string | null, nodes: readonly ChildNode[]): boolean {
+  const translated = normalizeSpace(translation ?? '');
+  if (!translated) {
+    return false;
+  }
+  return translated !== normalizeSpace(nodes.map((node) => node.textContent ?? '').join(''));
+}
+
+function normalizeSpace(text: string): string {
+  return text.replace(/\s+/g, ' ').trim();
 }
 
 export function renderTranslation(tokens: readonly Token[], translation: string, doc: Document): DocumentFragment {

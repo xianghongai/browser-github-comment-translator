@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { applyTranslation, collectSegments } from './segments';
+import { INLINE_TRANSLATION_CLASS, applyTranslation, collectSegments, insertTranslation } from './segments';
 
 function body(html: string): HTMLElement {
   const element = document.createElement('div');
@@ -91,5 +91,38 @@ describe('applyTranslation', () => {
     const root = body('<p>A <code>b</code> c</p>');
     translateAll(root, () => 'A ⟦ 0 ⟧ c');
     expect(root.innerHTML).toBe('<p>A <code>b</code> c</p>');
+  });
+});
+
+describe('insertTranslation', () => {
+  it('keeps the original and inserts the translation after the last node of the segment', () => {
+    const root = body('<p>Use <code>.agents/</code> now</p>');
+    const [segment] = collectSegments(root);
+    const block = insertTranslation(segment, '使用 ⟦0⟧');
+
+    expect(block?.className).toBe(INLINE_TRANSLATION_CLASS);
+    expect(root.innerHTML).toBe(
+      '<p>Use <code>.agents/</code> now<span class="gct-inline-translation">使用 <code>.agents/</code></span></p>'
+    );
+    expect(collectSegments(root).map(({ text }) => text)).toEqual(['Use ⟦0⟧ now']);
+  });
+
+  it('stays inside the list item and before a nested list', () => {
+    const root = body('<ul><li>Parent<ul><li>Child</li></ul></li></ul>');
+    const [parent] = collectSegments(root);
+    insertTranslation(parent, '父级');
+
+    const items = root.querySelectorAll('li');
+    expect(Array.from(items[0].children).map((element) => element.tagName)).toEqual(['SPAN', 'UL']);
+    expect(collectSegments(root).map(({ text }) => text)).toEqual(['Parent', 'Child']);
+  });
+
+  it('skips translations that are empty or identical to the original', () => {
+    const root = body('<p>Vue 3</p>');
+    const [segment] = collectSegments(root);
+
+    expect(insertTranslation(segment, 'Vue 3')).toBeNull();
+    expect(insertTranslation(segment, '   ')).toBeNull();
+    expect(root.innerHTML).toBe('<p>Vue 3</p>');
   });
 });

@@ -52,6 +52,15 @@
   "defaultEngineHint": {
     "message": "点击翻译按钮时使用。也可以点浏览器工具栏中的扩展图标切换。"
   },
+  "bilingualMode": {
+    "message": "双语模式"
+  },
+  "bilingualModeHint": {
+    "message": "译文显示在每段原文的正下方；关闭后显示在评论下方的译文块里。"
+  },
+  "commentChanged": {
+    "message": "翻译期间评论发生了变化，请重新翻译。"
+  },
   "aiProviders": {
     "message": "AI 模型服务"
   },

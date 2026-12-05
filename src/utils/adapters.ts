@@ -64,7 +64,90 @@ const classicComment: Adapter = {
   },
 };
 
-const ADAPTERS = [reactIssueBody, reactIssueComment, classicComment];
+/**
+ * 新版 PR 概览页的说明卡片：头部与正文是卡片的直接子元素，没有 issue-body 这类 testid。
+ * 按结构识别：带 aria-labelledby 的 section → card → header/body，且正文里有渲染后的 Markdown。
+ */
+const reactDescription: Adapter = {
+  find(root) {
+    return Array.from(root.querySelectorAll('section[aria-labelledby]')).flatMap((section, index) => {
+      const card = section.querySelector(':scope > [class*="card__"]');
+      const header = card?.querySelector(':scope > [class*="header__"]');
+      const body = card?.querySelector(':scope > [class*="body__"]')?.querySelector<HTMLElement>('.markdown-body');
+      if (!card || !header || !body?.textContent?.trim()) {
+        return [];
+      }
+      // 按钮放进右侧操作容器，和编辑历史按钮同一行；直接放在卡片头部会成为中间一项。
+      const slot = header.querySelector('[class*="editMetadata"]') ?? header.lastElementChild;
+      const anchor = slot?.firstElementChild ?? slot;
+      return anchor ? [{ key: `description-card:${index}`, container: section, anchor, body }] : [];
+    });
+  },
+};
+
+/**
+ * 新版 PR 概览页的评论、审查摘要与审查线程：头部带 data-testid="comment-header"，
+ * 评论 id 在头部祖先上（article[id^=issuecomment-] 等），正文在头部容器的下一个兄弟里。
+ * 旧版 React Issue 评论的正文是头部的兄弟而非头部容器的兄弟，会在这里落空，由 reactIssueComment 处理。
+ */
+const reactCommentHeader: Adapter = {
+  find(root) {
+    return Array.from(root.querySelectorAll('[data-testid="comment-header"]')).flatMap((header) => {
+      const container = reactCommentContainer(header);
+      const anchor = reactCommentAnchor(header);
+      const body = container && anchor ? reactCommentBody(header, container) : null;
+      if (!container || !anchor || !body?.textContent?.trim()) {
+        return [];
+      }
+      return [{ key: reactCommentKey(container, header), container, anchor, body }];
+    });
+  },
+};
+
+const COMMENT_ID_PATTERN = /^(?:issuecomment|pullrequestreview|discussion_r|r)-?\d+$/;
+
+function reactCommentContainer(element: Element): Element | null {
+  for (let current: Element | null = element; current; current = current.parentElement) {
+    if (COMMENT_ID_PATTERN.test(current.id)) {
+      return current;
+    }
+  }
+  return null;
+}
+
+/** 新版页面右上角是 ⋯ 菜单，旧版 React Issue 评论仍有 data-testid。 */
+function reactCommentAnchor(header: Element): Element | null {
+  return (
+    header.querySelector('[data-testid="comment-header-hamburger"]') ??
+    header.querySelector('[class*="ActionsButtonsContainer"] > button') ??
+    header.querySelector('button:has(> svg.octicon-kebab-horizontal)')
+  );
+}
+
+/**
+ * 头部容器通常紧跟正文容器。审查摘要的正文里还嵌着回复，取属于本条评论的那份 Markdown，
+ * 不把回复的正文算进来。
+ */
+function reactCommentBody(header: Element, container: Element): HTMLElement | null {
+  const sibling = header.parentElement?.nextElementSibling;
+  if (!sibling) {
+    return null;
+  }
+  return (
+    Array.from(sibling.querySelectorAll<HTMLElement>('.markdown-body')).find(
+      (body) => reactCommentContainer(body) === container
+    ) ?? null
+  );
+}
+
+/** 同一条评论容器里可能有多条评论（审查摘要下的回复），用出现顺序补一个后缀。 */
+function reactCommentKey(container: Element, header: Element): string {
+  const headers = Array.from(container.querySelectorAll('[data-testid="comment-header"]'));
+  const index = headers.indexOf(header);
+  return index > 0 ? `${container.id}#${index}` : container.id;
+}
+
+const ADAPTERS = [reactIssueBody, reactIssueComment, classicComment, reactDescription, reactCommentHeader];
 
 export function findCommentTargets(root: ParentNode = document): CommentTarget[] {
   const seen = new Set<Element>();

@@ -11,6 +11,8 @@ export interface Settings {
   providers: ProviderSettingsEntry[];
   /** 添加 AI 服务时可选的厂商预设（厂商、类型、Base URL）。 */
   vendors: VendorPreset[];
+  /** 双语模式：译文按段落显示在原文之后；关闭后显示在评论下方的独立译文块。 */
+  bilingual: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -18,6 +20,7 @@ export const DEFAULT_SETTINGS: Settings = {
   engine: GOOGLE_ENGINE,
   providers: [],
   vendors: [...DEFAULT_VENDOR_PRESETS],
+  bilingual: true,
 };
 
 // API Key 只存在 local，不随浏览器同步。
@@ -42,6 +45,7 @@ export function normalizeSettings(value: unknown): Settings {
         : GOOGLE_ENGINE,
     providers: Array.isArray(record.providers) ? (record.providers as ProviderSettingsEntry[]) : [],
     vendors: normalizeVendorPresets(record.vendors),
+    bilingual: typeof record.bilingual === 'boolean' ? record.bilingual : DEFAULT_SETTINGS.bilingual,
   };
 }
 

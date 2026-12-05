@@ -63,6 +63,27 @@
   margin: 0 16px 16px;
 }
 
+/* 双语模式：每段原文之后的译文块。用两级选择器压过 .markdown-body 的块级样式。 */
+.markdown-body .gct-inline-translation,
+.gct-inline-translation {
+  display: block;
+  margin: 2px 0 10px;
+  padding-left: 10px;
+  border-left: 3px solid var(--borderColor-accent-muted, rgba(84, 174, 255, 0.4));
+  white-space: pre-wrap;
+  outline: none;
+}
+
+.markdown-body .gct-inline-translation:focus,
+.gct-inline-translation:focus {
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px var(--borderColor-accent-muted, rgba(84, 174, 255, 0.4));
+}
+
+.gct-inline-translation[hidden] {
+  display: none;
+}
+
 .gct-translation[hidden] {
   display: none;
 }

@@ -138,6 +138,20 @@ small {
   grid-column: 1 / -1;
 }
 
+.checkbox-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
 .stack {
   display: flex;
   flex-direction: column;

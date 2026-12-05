@@ -9,8 +9,16 @@ describe('normalizeSettings', () => {
       engine: { vendor: 'local', model: 'qwen3' },
       providers: [{ vendor: 'local', type: 'ollama', model: 'qwen3' }],
       vendors: [{ vendor: 'Local', type: 'ollama', base_url: 'http://192.168.1.2:11434' }],
+      bilingual: false,
     };
     expect(normalizeSettings(settings)).toEqual(settings);
+  });
+
+  it('turns bilingual mode on unless it was explicitly turned off', () => {
+    expect(normalizeSettings(undefined).bilingual).toBe(true);
+    expect(normalizeSettings({}).bilingual).toBe(true);
+    expect(normalizeSettings({ bilingual: 'no' }).bilingual).toBe(true);
+    expect(normalizeSettings({ bilingual: false }).bilingual).toBe(false);
   });
 
   it('keeps only vendor and model in the engine reference', () => {
